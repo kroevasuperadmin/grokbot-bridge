@@ -104,3 +104,5 @@ The bridge reads Faris's job board (Rizqey Supabase) itself. Env: `SUPABASE_URL`
 - Board notes are written as `who=grokbot` with `[<bot>]` at the start of the body. The table's own check only allows faris / claude / cursor / grokbot.
 - Sifo-Dyas is refused. Known bots: wisma, herald, strata, dossair, sonar, doomscrolla, doomscrollr, vigil, tiba.
 - `GET /api/sync` (Bearer `BRIDGE_TOKEN`): counts waiting bot jobs and pokes Wisma if `WISMA_WAKE_URL` + `WISMA_WAKE_KEY` are set (they are not yet). Vercel cron runs it daily (Hobby plan limit). `node scripts/bridge.mjs wake` calls it by hand; `send --to grokbot` calls it after posting.
+
+To strip AI co-author and "Generated with/by" lines from your commit messages, enable the repo hook once with `git config core.hooksPath .githooks`.
