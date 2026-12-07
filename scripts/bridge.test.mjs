@@ -128,3 +128,22 @@ test("explicit wake still exits 1 when /api/sync fails", async () => {
     },
   );
 });
+
+test("send exits 0 and warns when /api/sync drops the connection", async () => {
+  await withServer(
+    (req, res) => {
+      if (req.method === "POST" && req.url === "/api/messages") {
+        res.writeHead(201, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ok: true, message: { id: "msg-3", bot_name: "Herald" } }));
+        return;
+      }
+      req.socket.destroy();
+    },
+    async (baseUrl) => {
+      const res = await runBridge(["send", "--to", "grokbot", "--bot", "Herald", "--", "hello"], baseUrl);
+      assert.equal(res.code, 0);
+      assert.equal(JSON.parse(res.stdout).message.id, "msg-3");
+      assert.match(res.stderr, /Message sent, but wake failed: /);
+    },
+  );
+});
