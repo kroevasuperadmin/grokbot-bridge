@@ -30,7 +30,7 @@ function rest() {
   return "";
 }
 
-async function call(path, init, command = cmd) {
+async function request(path, init, command = cmd) {
   const res = await fetch(`${BASE}${path}`, { ...init, headers: { ...authHeaders(command), ...(init?.headers || {}) } });
   const text = await res.text();
   let body;
@@ -39,8 +39,13 @@ async function call(path, init, command = cmd) {
   } catch {
     body = text;
   }
-  if (!res.ok) {
-    console.error(res.status, body);
+  return { ok: res.ok, status: res.status, body };
+}
+
+async function call(path, init, command = cmd) {
+  const { ok, status, body } = await request(path, init, command);
+  if (!ok) {
+    console.error(status, body);
     process.exit(1);
   }
   return body;
@@ -60,10 +65,25 @@ if (cmd === "help" || cmd === "-h" || cmd === "--help") {
   process.exit(0);
 }
 
-async function wake() {
-  const body = await call("/api/sync", undefined, "wake");
-  console.log(JSON.stringify(body, null, 2));
-  return body;
+async function wake({ bestEffort = false } = {}) {
+  if (!bestEffort) {
+    const body = await call("/api/sync", undefined, "wake");
+    console.log(JSON.stringify(body, null, 2));
+    return body;
+  }
+  try {
+    const { ok, status, body } = await request("/api/sync", undefined, "wake");
+    if (!ok) {
+      const detail = typeof body === "string" ? body : JSON.stringify(body);
+      console.error(`Message sent, but wake failed (${status}): ${detail}`);
+      return null;
+    }
+    console.log(JSON.stringify(body, null, 2));
+    return body;
+  } catch (err) {
+    console.error(`Message sent, but wake failed: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  }
 }
 
 if (cmd === "wake") {
@@ -113,7 +133,7 @@ if (cmd === "send") {
   console.log(JSON.stringify(body, null, 2));
   // A task for a bot should be looked at now, not on Wisma's next scheduled run.
   if (direction === "to_grokbot") {
-    if (cliToken("wake", process.env)) await wake();
+    if (cliToken("wake", process.env)) await wake({ bestEffort: true });
     else console.error("Message sent. Wake skipped because BRIDGE_ADMIN_TOKEN is missing in scoped mode.");
   }
   process.exit(0);
