@@ -10,6 +10,7 @@
     "smoke": "node scripts/smoke.mjs",
     "test:auth": "node --test scripts/auth.test.mjs scripts/client-token.test.mjs",
     "test:context": "node --test scripts/auth.test.mjs scripts/context-notes.test.mjs",
+    "test:bridge": "node --test scripts/bridge.test.mjs",
     "bridge": "node scripts/bridge.mjs"
   },
   "dependencies": {
